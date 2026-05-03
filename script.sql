@@ -14,44 +14,6 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
--- ============================================================
--- TIPOS ENUMERADOS
--- ============================================================
-
-CREATE TYPE status_transportadora AS ENUM (
-    'ATIVO', 'INATIVO', 'SUSPENSO', 'AGUARDANDO_CONFIRMACAO'
-);
-
-CREATE TYPE status_motorista AS ENUM (
-    'AGUARDANDO', 'APROVADO', 'VERIFICADO', 'BLOQUEADO',
-    'REJEITADO', 'SUSPENSO', 'CANCELADO'
-);
-
-CREATE TYPE tipo_veiculo AS ENUM (
-    'CAVALO_MECANICO', 'TRUCK', 'TOCO', 'VUC',
-    'CARRETA', 'BITREM', 'RODOTREM', 'FIORINO', 'VAN'
-);
-
-CREATE TYPE tipo_carroceria AS ENUM (
-    'BAU', 'SIDER', 'GRADE_BAIXA', 'GRANELEIRO', 'PRANCHA',
-    'TANQUE', 'REFRIGERADO', 'CARGA_SECA', 'PORTA_CONTAINER'
-);
-
-CREATE TYPE status_frete AS ENUM (
-    'RASCUNHO', 'PUBLICADO', 'ACEITO', 'CANCELADO', 'FINALIZADO'
-);
-
-CREATE TYPE status_assinatura AS ENUM (
-    'ATIVA', 'INATIVA', 'CANCELADA', 'INADIMPLENTE'
-);
-
-CREATE TYPE status_fatura AS ENUM (
-    'PENDENTE', 'PAGO', 'VENCIDO', 'CANCELADO'
-);
-
-CREATE TYPE finalidade_codigo AS ENUM (
-    'CONFIRMACAO_EMAIL', 'RECUPERACAO_SENHA'
-);
 
 -- ============================================================
 -- TABELAS
@@ -341,7 +303,7 @@ INSERT INTO transportadora (
     '00.000.000/0001-00',
     'Oaxis Tecnologia Ltda',
     'Oaxis',
-    'administrador@oaxis',
+    'administrador@oaxis.com.br',
     NULL,
     '$2a$10$aSk0jG6fi2OoG2JE/WalGeYp0y3f1aPj70KTs3xIGfQIKb2AzYeHO',
     TRUE,
@@ -361,7 +323,7 @@ INSERT INTO transportadora (
     '11.111.111/0001-11',
     'Transportadora Oaxis Ltda',
     'Transportadora Oaxis',
-    'transportadora@oaxis',
+    'transportadora@oaxis.com.br',
     '+5511999990001',
     '$2a$10$aSk0jG6fi2OoG2JE/WalGeYp0y3f1aPj70KTs3xIGfQIKb2AzYeHO',
     FALSE,
@@ -379,7 +341,7 @@ INSERT INTO motorista (
     'c0000000-0000-0000-0000-000000000001',
     '12345678909',
     'Motorista Oaxis',
-    'motorista@oaxis',
+    'motorista@oaxis.com.br',
     '+5511988880001',
     '$2a$10$aSk0jG6fi2OoG2JE/WalGeYp0y3f1aPj70KTs3xIGfQIKb2AzYeHO',
     'APROVADO'
