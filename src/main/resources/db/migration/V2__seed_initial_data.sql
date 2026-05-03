@@ -1,0 +1,55 @@
+INSERT INTO plano (ID_CODIGO, NOME, DESCRICAO, PRECO_MENSAL, ATIVO)
+SELECT
+    'a0000000-0000-0000-0000-000000000001',
+    'Enterprise',
+    'Plano interno para administracao Oaxis - sem limites.',
+    0.00,
+    TRUE
+WHERE NOT EXISTS (
+    SELECT 1 FROM plano WHERE ID_CODIGO = 'a0000000-0000-0000-0000-000000000001'
+);
+
+INSERT INTO plano (ID_CODIGO, NOME, DESCRICAO, PRECO_MENSAL, ATIVO)
+SELECT
+    'a0000000-0000-0000-0000-000000000002',
+    'Transportadora',
+    'Plano padrao para transportadoras.',
+    99.90,
+    TRUE
+WHERE NOT EXISTS (
+    SELECT 1 FROM plano WHERE ID_CODIGO = 'a0000000-0000-0000-0000-000000000002'
+);
+
+INSERT INTO plano (ID_CODIGO, NOME, DESCRICAO, PRECO_MENSAL, ATIVO)
+SELECT
+    'a0000000-0000-0000-0000-000000000003',
+    'Motorista',
+    'Plano padrao para motoristas.',
+    0.00,
+    TRUE
+WHERE NOT EXISTS (
+    SELECT 1 FROM plano WHERE ID_CODIGO = 'a0000000-0000-0000-0000-000000000003'
+);
+
+-- Administrador Oaxis (IS_ADMIN = TRUE)
+-- Email : administrador@oaxis
+-- Senha : 1234  (BCrypt cost 10)
+INSERT INTO transportadora (
+    ID_CODIGO, CNPJ, RAZAO_SOCIAL, NOME_FANTASIA,
+    EMAIL, WHATSAPP, SENHA_HASH,
+    IS_ADMIN, PLANO_ID, STATUS
+)
+SELECT
+    'b0000000-0000-0000-0000-000000000001',
+    '00.000.000/0001-00',
+    'Oaxis Tecnologia Ltda',
+    'Oaxis',
+    'administrador@oaxis',
+    NULL,
+    '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+    TRUE,
+    'a0000000-0000-0000-0000-000000000001',
+    'ATIVO'
+WHERE NOT EXISTS (
+    SELECT 1 FROM transportadora WHERE ID_CODIGO = 'b0000000-0000-0000-0000-000000000001'
+);

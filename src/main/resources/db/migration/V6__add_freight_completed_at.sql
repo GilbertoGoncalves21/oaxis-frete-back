@@ -1,0 +1,2 @@
+ALTER TABLE frete
+    ADD COLUMN IF NOT EXISTS finalizado_em TIMESTAMP;
