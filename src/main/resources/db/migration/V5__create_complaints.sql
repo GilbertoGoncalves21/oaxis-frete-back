@@ -1,4 +1,4 @@
-CREATE TABLE reclamacao (
+CREATE TABLE IF NOT EXISTS reclamacao (
     id_codigo UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     tipo_reclamante VARCHAR(20) NOT NULL,
     reclamante_id UUID NOT NULL,
@@ -14,6 +14,6 @@ CREATE TABLE reclamacao (
     CONSTRAINT chk_reclamacao_status CHECK (status IN ('ABERTA', 'RESPONDIDA'))
 );
 
-CREATE INDEX idx_reclamacao_reclamante ON reclamacao(tipo_reclamante, reclamante_id);
-CREATE INDEX idx_reclamacao_status ON reclamacao(status);
-CREATE INDEX idx_reclamacao_criado_em ON reclamacao(criado_em DESC);
+CREATE INDEX IF NOT EXISTS idx_reclamacao_reclamante ON reclamacao(tipo_reclamante, reclamante_id);
+CREATE INDEX IF NOT EXISTS idx_reclamacao_status ON reclamacao(status);
+CREATE INDEX IF NOT EXISTS idx_reclamacao_criado_em ON reclamacao(criado_em DESC);

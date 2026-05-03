@@ -2,11 +2,18 @@ ALTER TABLE frete
     ADD COLUMN IF NOT EXISTS localizacao_origem VARCHAR(150),
     ADD COLUMN IF NOT EXISTS localizacao_destino VARCHAR(150);
 
-UPDATE frete
-SET localizacao_origem = COALESCE(localizacao_origem, cidade_origem || ' - ' || estado_origem),
-    localizacao_destino = COALESCE(localizacao_destino, cidade_destino || ' - ' || estado_destino)
-WHERE cidade_origem IS NOT NULL
-  AND cidade_destino IS NOT NULL;
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'frete' AND column_name = 'cidade_origem'
+    ) THEN
+        UPDATE frete
+        SET localizacao_origem  = COALESCE(localizacao_origem,  cidade_origem  || ' - ' || estado_origem),
+            localizacao_destino = COALESCE(localizacao_destino, cidade_destino || ' - ' || estado_destino)
+        WHERE cidade_origem IS NOT NULL;
+    END IF;
+END $$;
 
 ALTER TABLE frete
     ALTER COLUMN localizacao_origem SET NOT NULL,
@@ -23,3 +30,5 @@ ALTER TABLE frete
     DROP COLUMN IF EXISTS cidade_origem,
     DROP COLUMN IF EXISTS estado_destino,
     DROP COLUMN IF EXISTS cidade_destino;
+
+
