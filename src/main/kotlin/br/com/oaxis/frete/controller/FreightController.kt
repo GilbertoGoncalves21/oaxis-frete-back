@@ -123,8 +123,20 @@ class FreightController(private val freightService: FreightService) {
     ])
     @PreAuthorize("hasRole('CARRIER') or hasRole('DRIVER') or hasRole('ADMIN')")
     @GetMapping
-    fun listPublished(authentication: Authentication, @PageableDefault(size = 10) pageable: Pageable): ResponseEntity<Page<FreightSummaryResponse>> =
-        ResponseEntity.ok(freightService.listPublished(pageable, authentication.currentDriverId()))
+    fun listPublished(
+        authentication: Authentication,
+        @RequestParam(required = false) userLatitude: Double?,
+        @RequestParam(required = false) userLongitude: Double?,
+        @PageableDefault(size = 10) pageable: Pageable
+    ): ResponseEntity<Page<FreightSummaryResponse>> =
+        ResponseEntity.ok(
+            freightService.listPublished(
+                pageable,
+                authentication.currentDriverId(),
+                userLatitude,
+                userLongitude
+            )
+        )
 
     @Operation(summary = "Listar todos os fretes visíveis", description = "Retorna fretes em ordem de cadastro, do mais recente para o mais antigo. Transportadoras veem os fretes públicos da plataforma e todos os próprios fretes; administradores veem todos os fretes.")
     @PreAuthorize("hasRole('CARRIER') or hasRole('ADMIN')")
@@ -170,8 +182,20 @@ class FreightController(private val freightService: FreightService) {
     ])
     @PreAuthorize("hasRole('CARRIER')")
     @GetMapping("/mine")
-    fun listMine(authentication: Authentication, @PageableDefault(size = 10) pageable: Pageable): ResponseEntity<Page<FreightSummaryResponse>> =
-        ResponseEntity.ok(freightService.listByCarrier(UUID.fromString(authentication.name), pageable))
+    fun listMine(
+        authentication: Authentication,
+        @RequestParam(required = false) userLatitude: Double?,
+        @RequestParam(required = false) userLongitude: Double?,
+        @PageableDefault(size = 10) pageable: Pageable
+    ): ResponseEntity<Page<FreightSummaryResponse>> =
+        ResponseEntity.ok(
+            freightService.listByCarrier(
+                UUID.fromString(authentication.name),
+                pageable,
+                userLatitude,
+                userLongitude
+            )
+        )
 
     @Operation(summary = "Fretes atribuídos (motorista)", description = "Retorna os fretes nos quais o motorista autenticado está vinculado.")
     @ApiResponses(value = [
@@ -203,8 +227,20 @@ class FreightController(private val freightService: FreightService) {
     ])
     @PreAuthorize("hasRole('DRIVER')")
     @GetMapping("/assigned")
-    fun listAssigned(authentication: Authentication, @PageableDefault(size = 10) pageable: Pageable): ResponseEntity<Page<FreightSummaryResponse>> =
-        ResponseEntity.ok(freightService.listByDriver(UUID.fromString(authentication.name), pageable))
+    fun listAssigned(
+        authentication: Authentication,
+        @RequestParam(required = false) userLatitude: Double?,
+        @RequestParam(required = false) userLongitude: Double?,
+        @PageableDefault(size = 10) pageable: Pageable
+    ): ResponseEntity<Page<FreightSummaryResponse>> =
+        ResponseEntity.ok(
+            freightService.listByDriver(
+                UUID.fromString(authentication.name),
+                pageable,
+                userLatitude,
+                userLongitude
+            )
+        )
 
     @Operation(summary = "Detalhe do frete", description = "Retorna todas as informações de um frete pelo ID.")
     @Parameter(name = "id", description = "UUID do frete", required = true, example = "f5555555-0000-0000-0000-000000000001")
@@ -236,7 +272,7 @@ class FreightController(private val freightService: FreightService) {
     fun getById(authentication: Authentication, @PathVariable id: UUID): ResponseEntity<FreightResponse> =
         ResponseEntity.ok(freightService.getById(id, authentication.currentDriverId()))
 
-    @Operation(summary = "Criar frete", description = "Cria um novo frete com status RASCUNHO (DRAFT). O frete precisa ser publicado em uma segunda ação.")
+    @Operation(summary = "Criar frete", description = "Cria um novo frete com status PENDENTE (PUBLISHED), visível para busca.")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
         required = true,
         content = [Content(
@@ -284,7 +320,7 @@ class FreightController(private val freightService: FreightService) {
     @ApiResponses(value = [
         ApiResponse(
             responseCode = "201",
-            description = "Frete criado com sucesso (status: DRAFT)",
+            description = "Frete criado com sucesso (status: PUBLISHED)",
             content = [Content(
                 mediaType = "application/json",
                 schema = Schema(implementation = FreightResponse::class),

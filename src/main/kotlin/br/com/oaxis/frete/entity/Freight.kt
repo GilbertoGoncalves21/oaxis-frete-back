@@ -124,7 +124,7 @@ class Freight(
     // Status
     @Column(name = "status", nullable = false)
     @Convert(converter = FreightStatusConverter::class)
-    var status: FreightStatus = FreightStatus.DRAFT,
+    var status: FreightStatus = FreightStatus.PENDING,
 
     @Column(name = "publicado_em")
     var publishedAt: LocalDateTime? = null,
@@ -152,6 +152,7 @@ class Freight(
 
 enum class FreightStatus(val databaseValue: String) {
     DRAFT("RASCUNHO"),
+    PENDING("PENDENTE"),
     PUBLISHED("PUBLICADO"),
     ACCEPTED("ACEITO"),
     CANCELLED("CANCELADO"),

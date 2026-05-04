@@ -13,6 +13,7 @@ import java.util.UUID
 interface FreightDriverRepository : JpaRepository<FreightDriver, UUID> {
     fun findByDriver_Id(driverId: UUID, pageable: Pageable): Page<FreightDriver>
     fun findByDriver_IdOrderByCreatedAtDesc(driverId: UUID, pageable: Pageable): Page<FreightDriver>
+    fun findByDriver_IdOrderByCreatedAtDesc(driverId: UUID): List<FreightDriver>
     fun existsByFreight_IdAndDriver_Id(freightId: UUID, driverId: UUID): Boolean
     fun countByDriver_Id(driverId: UUID): Long
     fun findTop5ByDriver_IdOrderByCreatedAtDesc(driverId: UUID): List<FreightDriver>

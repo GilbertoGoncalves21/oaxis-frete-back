@@ -15,6 +15,7 @@ import java.util.UUID
 interface FreightRepository : JpaRepository<Freight, UUID> {
     fun findByCarrier_IdAndDeletedAtIsNull(carrierId: UUID, pageable: Pageable): Page<Freight>
     fun findByCarrier_IdAndDeletedAtIsNullOrderByCreatedAtDesc(carrierId: UUID, pageable: Pageable): Page<Freight>
+    fun findByCarrier_IdAndDeletedAtIsNullOrderByCreatedAtDesc(carrierId: UUID): List<Freight>
     fun findByDeletedAtIsNullOrderByCreatedAtDesc(pageable: Pageable): Page<Freight>
     fun findByIdAndDeletedAtIsNull(id: UUID): Optional<Freight>
     fun existsByCode(code: String): Boolean
@@ -121,4 +122,18 @@ interface FreightRepository : JpaRepository<Freight, UUID> {
         @Param("statuses") statuses: List<String>,
         pageable: Pageable
     ): Page<Freight>
+
+    @Query(
+        value = """
+            SELECT *
+            FROM frete
+            WHERE CAST(status AS TEXT) IN (:statuses)
+              AND excluido_em IS NULL
+            ORDER BY criado_em DESC
+        """,
+        nativeQuery = true
+    )
+    fun findListByStatusValueInAndDeletedAtIsNull(
+        @Param("statuses") statuses: List<String>
+    ): List<Freight>
 }

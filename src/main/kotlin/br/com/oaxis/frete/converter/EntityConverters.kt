@@ -49,27 +49,26 @@ class DriverStatusConverter : AttributeConverter<DriverStatus, String> {
 @Converter
 class VehicleTypeConverter : AttributeConverter<VehicleType, String> {
     override fun convertToDatabaseColumn(attribute: VehicleType?): String? = when (attribute) {
-        VehicleType.MECHANICAL_HORSE -> "CAVALO_MECANICO"
+        VehicleType.MECHANICAL_HORSE -> "APENAS_CAVALO"
         VehicleType.TRUCK -> "TRUCK"
         VehicleType.MEDIUM_TRUCK -> "TOCO"
         VehicleType.LIGHT_TRUCK -> "VUC"
         VehicleType.TRAILER -> "CARRETA"
+        VehicleType.TRAILER_LS -> "CARRETA_LS"
         VehicleType.DOUBLE_TRAILER -> "BITREM"
         VehicleType.TRIPLE_TRAILER -> "RODOTREM"
-        VehicleType.MINIVAN -> "FIORINO"
-        VehicleType.VAN -> "VAN"
         null -> null
     }
     override fun convertToEntityAttribute(dbData: String?): VehicleType? = when (dbData) {
+        "APENAS_CAVALO" -> VehicleType.MECHANICAL_HORSE
         "CAVALO_MECANICO" -> VehicleType.MECHANICAL_HORSE
         "TRUCK" -> VehicleType.TRUCK
         "TOCO" -> VehicleType.MEDIUM_TRUCK
-        "VUC" -> VehicleType.LIGHT_TRUCK
+        "VUC", "FIORINO", "VAN" -> VehicleType.LIGHT_TRUCK
         "CARRETA" -> VehicleType.TRAILER
+        "CARRETA_LS" -> VehicleType.TRAILER_LS
         "BITREM" -> VehicleType.DOUBLE_TRAILER
         "RODOTREM" -> VehicleType.TRIPLE_TRAILER
-        "FIORINO" -> VehicleType.MINIVAN
-        "VAN" -> VehicleType.VAN
         else -> null
     }
 }
@@ -189,6 +188,25 @@ class ComplaintStatusConverter : AttributeConverter<ComplaintStatus, String> {
     override fun convertToEntityAttribute(dbData: String?): ComplaintStatus? = when (dbData) {
         "ABERTA" -> ComplaintStatus.OPEN
         "RESPONDIDA" -> ComplaintStatus.ANSWERED
+        else -> null
+    }
+}
+
+@Converter
+class ComplaintCategoryConverter : AttributeConverter<ComplaintCategory, String> {
+    override fun convertToDatabaseColumn(attribute: ComplaintCategory?): String? = when (attribute) {
+        ComplaintCategory.COMPLAINT -> "RECLAMACAO"
+        ComplaintCategory.SUGGESTION -> "SUGESTAO"
+        ComplaintCategory.QUESTION -> "DUVIDA"
+        ComplaintCategory.BUG_REPORT -> "BUG"
+        null -> null
+    }
+
+    override fun convertToEntityAttribute(dbData: String?): ComplaintCategory? = when (dbData) {
+        "RECLAMACAO" -> ComplaintCategory.COMPLAINT
+        "SUGESTAO" -> ComplaintCategory.SUGGESTION
+        "DUVIDA" -> ComplaintCategory.QUESTION
+        "BUG" -> ComplaintCategory.BUG_REPORT
         else -> null
     }
 }

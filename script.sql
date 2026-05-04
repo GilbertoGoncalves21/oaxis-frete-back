@@ -137,7 +137,7 @@ CREATE TABLE frete (
     CARGO_RESPONSAVEL               VARCHAR(100),
 
     -- Status
-    STATUS                          VARCHAR(40)     NOT NULL DEFAULT 'RASCUNHO',
+    STATUS                          VARCHAR(40)     NOT NULL DEFAULT 'PUBLICADO',
     PUBLICADO_EM                    TIMESTAMP,
     FINALIZADO_EM                   TIMESTAMP,
     CRIADO_EM                       TIMESTAMP       NOT NULL DEFAULT NOW(),
@@ -249,6 +249,9 @@ CREATE INDEX idx_frete_status               ON frete(STATUS);
 CREATE INDEX idx_frete_transportadora       ON frete(TRANSPORTADORA_ID);
 CREATE INDEX idx_frete_localizacao_origem   ON frete(LOCALIZACAO_ORIGEM);
 CREATE INDEX idx_frete_localizacao_destino  ON frete(LOCALIZACAO_DESTINO);
+CREATE INDEX idx_frete_tipo_veiculo         ON frete(TIPO_VEICULO_NECESSARIO);
+CREATE INDEX idx_frete_tipo_carroceria      ON frete(TIPO_CARROCERIA_NECESSARIA);
+CREATE INDEX idx_frete_exige_rastreador     ON frete(EXIGE_RASTREADOR);
 CREATE INDEX idx_frete_data_coleta          ON frete(DATA_COLETA);
 
 CREATE INDEX idx_frete_motorista_frete      ON frete_motorista(FRETE_ID);

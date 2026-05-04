@@ -12,6 +12,8 @@ data class FreightSummaryResponse(
     val deliveryDate: String?,
     val cargoType: String?,
     val requiredVehicleType: String?,
+    val requiredBodyType: String?,
+    val requiresTracker: Boolean,
     val freightValue: BigDecimal?,
     val negotiable: Boolean,
     val status: String,
@@ -19,5 +21,6 @@ data class FreightSummaryResponse(
     val responsibleWhatsapp: String?,
     val publishedAt: String?,
     val completedAt: String?,
-    val currentDriverAssigned: Boolean
+    val currentDriverAssigned: Boolean,
+    val distanceKm: Double? = null
 )

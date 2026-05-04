@@ -7,6 +7,7 @@ import br.com.oaxis.frete.repository.DriverRepository
 import br.com.oaxis.frete.repository.FreightDriverRepository
 import br.com.oaxis.frete.repository.FreightRepository
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -15,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import kotlin.math.min
 
 @Service
 class FreightService(
@@ -25,11 +27,27 @@ class FreightService(
 ) {
 
     @Transactional(readOnly = true)
-    fun listPublished(pageable: Pageable, currentDriverId: UUID? = null): Page<FreightSummaryResponse> =
-        freightRepository.findByStatusValueInAndDeletedAtIsNull(
-            listOf(FreightStatus.PUBLISHED.databaseValue),
-            pageable
-        ).map { it.toSummary(currentDriverId) }
+    fun listPublished(
+        pageable: Pageable,
+        currentDriverId: UUID? = null,
+        userLatitude: Double? = null,
+        userLongitude: Double? = null
+    ): Page<FreightSummaryResponse> {
+        val statuses = listOf(FreightStatus.PUBLISHED.databaseValue)
+        val userLocation = UserLocation.from(userLatitude, userLongitude)
+
+        if (userLocation == null) {
+            return freightRepository.findByStatusValueInAndDeletedAtIsNull(statuses, pageable)
+                .map { it.toSummary(currentDriverId) }
+        }
+
+        return paginateByProximity(
+            freights = freightRepository.findListByStatusValueInAndDeletedAtIsNull(statuses),
+            userLocation = userLocation,
+            pageable = pageable,
+            currentDriverId = currentDriverId
+        )
+    }
 
     @Transactional(readOnly = true)
     fun listAll(pageable: Pageable): Page<FreightSummaryResponse> =
@@ -44,13 +62,68 @@ class FreightService(
         ).map { it.toSummary() }
 
     @Transactional(readOnly = true)
-    fun listByCarrier(carrierId: UUID, pageable: Pageable): Page<FreightSummaryResponse> =
-        freightRepository.findByCarrier_IdAndDeletedAtIsNullOrderByCreatedAtDesc(carrierId, pageable).map { it.toSummary() }
+    fun listByCarrier(
+        carrierId: UUID,
+        pageable: Pageable,
+        userLatitude: Double? = null,
+        userLongitude: Double? = null
+    ): Page<FreightSummaryResponse> {
+        val userLocation = UserLocation.from(userLatitude, userLongitude)
+
+        if (userLocation == null) {
+            return freightRepository
+                .findByCarrier_IdAndDeletedAtIsNullOrderByCreatedAtDesc(carrierId, pageable)
+                .map { it.toSummary() }
+        }
+
+        return paginateByProximity(
+            freights = freightRepository.findByCarrier_IdAndDeletedAtIsNullOrderByCreatedAtDesc(carrierId),
+            userLocation = userLocation,
+            pageable = pageable
+        )
+    }
 
     @Transactional(readOnly = true)
-    fun listByDriver(driverId: UUID, pageable: Pageable): Page<FreightSummaryResponse> =
-        freightDriverRepository.findByDriver_IdOrderByCreatedAtDesc(driverId, pageable)
-            .map { it.freight.toSummary(driverId) }
+    fun listByDriver(
+        driverId: UUID,
+        pageable: Pageable,
+        userLatitude: Double? = null,
+        userLongitude: Double? = null
+    ): Page<FreightSummaryResponse> {
+        val userLocation = UserLocation.from(userLatitude, userLongitude)
+
+        if (userLocation == null) {
+            return freightDriverRepository.findByDriver_IdOrderByCreatedAtDesc(driverId, pageable)
+                .map { it.freight.toSummary(driverId) }
+        }
+
+        return paginateByProximity(
+            freights = freightDriverRepository
+                .findByDriver_IdOrderByCreatedAtDesc(driverId)
+                .map { it.freight },
+            userLocation = userLocation,
+            pageable = pageable,
+            currentDriverId = driverId
+        )
+    }
+
+    private fun paginateByProximity(
+        freights: List<Freight>,
+        userLocation: UserLocation,
+        pageable: Pageable,
+        currentDriverId: UUID? = null
+    ): Page<FreightSummaryResponse> {
+        val sortedFreights = freights.sortedWith(
+            compareBy<Freight> { freight -> freight.distanceTo(userLocation) ?: Double.MAX_VALUE }
+                .thenBy { freight -> freight.originLocation.lowercase() }
+                .thenByDescending { freight -> freight.createdAt ?: LocalDateTime.MIN }
+        )
+        val start = min(pageable.offset, sortedFreights.size.toLong()).toInt()
+        val end = min(start + pageable.pageSize, sortedFreights.size)
+        val content = sortedFreights.subList(start, end)
+            .map { freight -> freight.toSummary(currentDriverId, userLocation) }
+        return PageImpl(content, pageable, sortedFreights.size.toLong())
+    }
 
     @Transactional(readOnly = true)
     fun getById(id: UUID, currentDriverId: UUID? = null): FreightResponse =
@@ -94,7 +167,9 @@ class FreightService(
             responsibleName = request.responsibleName,
             responsibleWhatsapp = request.responsibleWhatsapp,
             responsibleEmail = request.responsibleEmail,
-            responsibleJobTitle = request.responsibleJobTitle
+            responsibleJobTitle = request.responsibleJobTitle,
+            status = FreightStatus.PENDING,
+            publishedAt = LocalDateTime.now()
         )
         request.additionalContacts.forEach { c ->
             freight.additionalContacts.add(
@@ -153,8 +228,8 @@ class FreightService(
     @Transactional
     fun publish(carrierId: UUID, freightId: UUID): FreightResponse {
         val freight = getOwnedFreight(carrierId, freightId)
-        if (freight.status != FreightStatus.DRAFT)
-            throw ResponseStatusException(HttpStatus.CONFLICT, "Only drafts can be published")
+        if (freight.status != FreightStatus.DRAFT && freight.status != FreightStatus.PENDING)
+            throw ResponseStatusException(HttpStatus.CONFLICT, "Only drafts or pending freights can be published")
         freight.status = FreightStatus.PUBLISHED
         freight.publishedAt = LocalDateTime.now()
         return freightRepository.save(freight).toResponse()
@@ -266,7 +341,7 @@ class FreightService(
         return code
     }
 
-    private fun Freight.toSummary(currentDriverId: UUID? = null) = FreightSummaryResponse(
+    private fun Freight.toSummary(currentDriverId: UUID? = null, userLocation: UserLocation? = null) = FreightSummaryResponse(
         id = id.toString(),
         code = code,
         carrierId = carrier.id.toString(),
@@ -276,6 +351,8 @@ class FreightService(
         deliveryDate = deliveryDate?.toString(),
         cargoType = cargoType,
         requiredVehicleType = requiredVehicleType?.name,
+        requiredBodyType = requiredBodyType?.name,
+        requiresTracker = requiresTracker,
         freightValue = freightValue,
         negotiable = negotiable,
         status = status.name,
@@ -283,7 +360,8 @@ class FreightService(
         responsibleWhatsapp = responsibleWhatsapp,
         publishedAt = publishedAt?.toString(),
         completedAt = completedAt?.toString(),
-        currentDriverAssigned = isAssignedToDriver(id, currentDriverId)
+        currentDriverAssigned = isAssignedToDriver(id, currentDriverId),
+        distanceKm = userLocation?.let { distanceTo(it) }
     )
 
     private fun Freight.toResponse(currentDriverId: UUID? = null) = FreightResponse(
@@ -338,6 +416,33 @@ class FreightService(
         status = FreightStatus.COMPLETED
         if (completedAt == null) {
             completedAt = LocalDateTime.now()
+        }
+    }
+
+    private fun Freight.distanceTo(userLocation: UserLocation): Double? =
+        (BrazilianCityCoordinates.fromLocation(originLocation)
+            ?: BrazilianStateCoordinates.fromLocation(originLocation))
+            ?.let { originCoordinate -> userLocation.distanceTo(originCoordinate) }
+
+    private data class UserLocation(
+        val latitude: Double,
+        val longitude: Double
+    ) {
+        fun distanceTo(coordinate: GeoCoordinate): Double =
+            GeoCoordinate(latitude, longitude).distanceTo(coordinate)
+
+        companion object {
+            fun from(latitude: Double?, longitude: Double?): UserLocation? {
+                if (latitude == null || longitude == null) {
+                    return null
+                }
+
+                if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
+                    return null
+                }
+
+                return UserLocation(latitude, longitude)
+            }
         }
     }
 

@@ -36,6 +36,7 @@ class ComplaintService(
         val complaint = Complaint(
             requesterType = requesterType,
             requesterId = requesterId,
+            category = request.category,
             subject = request.subject.trim(),
             message = request.message.trim()
         )
@@ -96,6 +97,7 @@ class ComplaintService(
 
         return ComplaintResponse(
             id = id.toString(),
+            category = category.name,
             requesterType = requesterType.name,
             requesterId = requesterId.toString(),
             requesterName = requester.name,

@@ -1,5 +1,6 @@
 package br.com.oaxis.frete.entity
 
+import br.com.oaxis.frete.converter.ComplaintCategoryConverter
 import br.com.oaxis.frete.converter.ComplaintRequesterTypeConverter
 import br.com.oaxis.frete.converter.ComplaintStatusConverter
 import jakarta.persistence.Column
@@ -29,6 +30,10 @@ class Complaint(
 
     @Column(name = "reclamante_id", nullable = false)
     var requesterId: UUID,
+
+    @Column(name = "categoria", nullable = false, length = 20)
+    @Convert(converter = ComplaintCategoryConverter::class)
+    var category: ComplaintCategory = ComplaintCategory.COMPLAINT,
 
     @Column(name = "assunto", nullable = false, length = 140)
     var subject: String,
@@ -65,4 +70,8 @@ enum class ComplaintRequesterType {
 
 enum class ComplaintStatus {
     OPEN, ANSWERED
+}
+
+enum class ComplaintCategory {
+    COMPLAINT, SUGGESTION, QUESTION, BUG_REPORT
 }

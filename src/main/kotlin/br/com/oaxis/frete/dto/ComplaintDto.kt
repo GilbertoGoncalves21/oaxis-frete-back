@@ -1,9 +1,12 @@
 package br.com.oaxis.frete.dto
 
+import br.com.oaxis.frete.entity.ComplaintCategory
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 
 data class ComplaintCreateRequest(
+    val category: ComplaintCategory = ComplaintCategory.COMPLAINT,
+
     @field:NotBlank
     @field:Size(max = 140)
     val subject: String,
@@ -21,6 +24,7 @@ data class ComplaintReplyRequest(
 
 data class ComplaintResponse(
     val id: String,
+    val category: String,
     val requesterType: String,
     val requesterId: String,
     val requesterName: String,
