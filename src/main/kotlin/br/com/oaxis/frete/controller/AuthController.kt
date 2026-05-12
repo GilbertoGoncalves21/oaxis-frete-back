@@ -478,6 +478,31 @@ class AuthController(
         return ResponseEntity.noContent().build()
     }
 
+    @Operation(summary = "Validar código de recuperação", description = "Valida o código de recuperação de senha recebido por e-mail. Não consome o código — usado para o usuário avançar para a tela de nova senha após confirmar que o código está correto.")
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+        required = true,
+        content = [Content(
+            mediaType = "application/json",
+            schema = Schema(implementation = ValidateRecoveryCodeRequest::class),
+            examples = [ExampleObject(
+                name = "Validação",
+                value = """{ "email": "contato@transbrasil.com.br", "code": "A1B2C3" }"""
+            )]
+        )]
+    )
+    @ApiResponses(value = [
+        ApiResponse(responseCode = "204", description = "Código válido"),
+        ApiResponse(responseCode = "400", description = "Código inválido ou expirado",
+            content = [Content(mediaType = "application/json", examples = [ExampleObject(
+                value = """{ "status": 400, "error": "Bad Request", "message": "Invalid or expired verification code" }"""
+            )])])
+    ])
+    @PostMapping("/validate-recovery-code")
+    fun validateRecoveryCode(@Valid @RequestBody request: ValidateRecoveryCodeRequest): ResponseEntity<Void> {
+        authService.validateRecoveryCode(request)
+        return ResponseEntity.noContent().build()
+    }
+
     @Operation(summary = "Redefinir senha", description = "Redefine a senha do usuário usando o código de verificação recebido por e-mail.")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
         required = true,
@@ -487,7 +512,7 @@ class AuthController(
             examples = [ExampleObject(
                 name = "Redefinição",
                 value = """{
-  "entityId": "b1111111-0000-0000-0000-000000000001",
+  "email": "contato@transbrasil.com.br",
   "code": "A1B2C3",
   "newPassword": "NovaSenha@456",
   "confirmPassword": "NovaSenha@456"
@@ -500,10 +525,6 @@ class AuthController(
         ApiResponse(responseCode = "400", description = "Código inválido, expirado ou senhas não conferem",
             content = [Content(mediaType = "application/json", examples = [ExampleObject(
                 value = """{ "status": 400, "error": "Bad Request", "message": "Passwords do not match" }"""
-            )])]),
-        ApiResponse(responseCode = "404", description = "Entidade não encontrada",
-            content = [Content(mediaType = "application/json", examples = [ExampleObject(
-                value = """{ "status": 404, "error": "Not Found", "message": "Entity not found" }"""
             )])])
     ])
     @PostMapping("/reset-password")

@@ -6,6 +6,7 @@ import br.com.oaxis.frete.dto.DriverLoginRequest
 import br.com.oaxis.frete.dto.ForgotPasswordRequest
 import br.com.oaxis.frete.dto.ResetPasswordRequest
 import br.com.oaxis.frete.dto.UserSessionDto
+import br.com.oaxis.frete.dto.ValidateRecoveryCodeRequest
 import br.com.oaxis.frete.dto.VerifyEmailRequest
 import br.com.oaxis.frete.entity.Carrier
 import br.com.oaxis.frete.entity.CarrierStatus
@@ -117,7 +118,7 @@ class AuthService(
             carrierRepository.save(carrier)
         }
         driverRepository.findByIdAndDeletedAtIsNull(entityId).ifPresent { driver ->
-            driver.status = DriverStatus.PENDING
+            driver.status = DriverStatus.APPROVED
             driverRepository.save(driver)
         }
     }
@@ -153,18 +154,22 @@ class AuthService(
             }
     }
 
+    @Transactional(readOnly = true)
+    fun validateRecoveryCode(request: ValidateRecoveryCodeRequest) {
+        val entityId = findEntityIdForRecovery(request.email)
+            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code")
+        findValidRecoveryCode(entityId, request.code)
+    }
+
     @Transactional
     fun resetPassword(request: ResetPasswordRequest) {
         if (request.newPassword != request.confirmPassword)
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match")
 
-        val entityId = UUID.fromString(request.entityId)
-        val code = verificationCodeRepository
-            .findTopByEntityIdAndPurposeAndUsedFalseOrderByCreatedAtDesc(entityId, CodePurpose.PASSWORD_RECOVERY)
-            .orElseThrow { ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code") }
+        val entityId = findEntityIdForRecovery(request.email)
+            ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code")
 
-        ensureUsableCode(code, request.code)
-
+        val code = findValidRecoveryCode(entityId, request.code)
         code.used = true
         verificationCodeRepository.save(code)
 
@@ -177,6 +182,22 @@ class AuthService(
             driver.passwordHash = newHash
             driverRepository.save(driver)
         }
+    }
+
+    private fun findEntityIdForRecovery(email: String): UUID? {
+        val carrier = carrierRepository.findByEmailAndDeletedAtIsNull(email).orElse(null)
+        if (carrier != null) return carrier.id
+        val driver = driverRepository.findByEmailAndDeletedAtIsNull(email).orElse(null)
+        if (driver != null) return driver.id
+        return null
+    }
+
+    private fun findValidRecoveryCode(entityId: UUID, submittedCode: String): VerificationCode {
+        val code = verificationCodeRepository
+            .findTopByEntityIdAndPurposeAndUsedFalseOrderByCreatedAtDesc(entityId, CodePurpose.PASSWORD_RECOVERY)
+            .orElseThrow { ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired verification code") }
+        ensureUsableCode(code, submittedCode)
+        return code
     }
 
     private fun ensureUsableCode(code: VerificationCode, submittedCode: String) {

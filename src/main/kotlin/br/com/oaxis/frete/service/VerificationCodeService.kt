@@ -15,7 +15,7 @@ private const val CARRIER_ENTITY_TYPE = "TRANSPORTADORA"
 private const val CODE_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 private const val CODE_LENGTH = 6
 private const val DRIVER_ENTITY_TYPE = "MOTORISTA"
-private val EMAIL_CONFIRMATION_EXPIRATION: Duration = Duration.ofHours(24)
+private val EMAIL_CONFIRMATION_EXPIRATION: Duration = Duration.ofMinutes(30)
 private val PASSWORD_RECOVERY_EXPIRATION: Duration = Duration.ofMinutes(15)
 
 @Service
